@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Learners" />
+  <title>Alberta Class 7 Learner's Permit Study App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            abNavy: '#0B3A66',
+            abNavyLight: '#15528B',
+            abSky: '#EBF5FC',
+            abBlue: '#0077C8',
+            abGold: '#F4B400'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #F4F7FB;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .safe-pb { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+    .nav-safe-pb { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes popIn {
+      0% { transform: scale(0.96); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.2s ease-out; }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: 0;
+      width: 10px;
+      height: 10px;
+      z-index: 100;
+      pointer-events: none;
+      border-radius: 2px;
+      animation: confettiFall 2.4s ease-in forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-abNavy flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+          AB
+        </div>
+        <div>
+          <h1 class="text-sm font-bold text-abNavy leading-tight">Class 7 Study</h1>
+          <p class="text-[11px] text-slate-500 font-medium leading-tight">Official Alberta Rules</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div id="header-streak" class="flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-700 px-2.5 py-1 rounded-full text-xs font-bold">
+          <span>🔥</span><span id="streak-count">0</span>
+        </div>
+        <div id="header-readiness" class="bg-sky-50 border border-sky-200 text-abNavy px-2.5 py-1 rounded-full text-xs font-bold">
+          <span id="readiness-pill">0%</span> Ready
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main id="app-main" class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 safe-pb"></main>
+
+  <!-- Custom Modal Overlay (No alert/confirm) -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 animate-pop">
+      <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-2">Confirm</h3>
+      <p id="modal-body" class="text-sm text-slate-600 mb-5 leading-relaxed"></p>
+      <div id="modal-actions" class="flex gap-3 justify-end"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <!-- Bottom Mobile Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 nav-safe-pb">
+    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1 px-2 pt-1.5">
+      <button type="button" data-nav="home" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-xs font-semibold transition-colors">
+        <span class="text-lg leading-none mb-0.5">🏠</span>
+        <span>Home</span>
+      </button>
+      <button type="button" data-nav="mock" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-xs font-semibold transition-colors">
+        <span class="text-lg leading-none mb-0.5">📝</span>
+        <span>Mock Test</span>
+      </button>
+      <button type="button" data-nav="study" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-xs font-semibold transition-colors">
+        <span class="text-lg leading-none mb-0.5">🧠</span>
+        <span>Smart Study</span>
+      </button>
+      <button type="button" data-nav="progress" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-xs font-semibold transition-colors">
+        <span class="text-lg leading-none mb-0.5">📊</span>
+        <span>Progress</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input type="file" id="import-file-input" accept="application/json" class="hidden" />
+
+  <script>
+    (function () {
+      'use strict';
+
+      /*************************************************************************
+       * 1. OFFICIAL INLINE SVG ROAD SIGNS (Alberta Traffic Control Standard)
+       *************************************************************************/
+      const SIGNS = {
+        stop: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><polygon points="36,8 84,8 112,36 112,84 84,112 36,112 8,84 8,36" fill="#DC2626" stroke="#FFFFFF" stroke-width="5"/><polygon points="38,12 82,12 108,38 108,82 82,108 38,108 12,82 12,38" fill="none" stroke="#FFFFFF" stroke-width="2"/><text x="60" y="69" text-anchor="middle" fill="#FFFFFF" font-family="Inter,sans-serif" font-weight="800" font-size="28">STOP</text></svg>',
+        yield: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><polygon points="10,18 110,18 60,108" fill="#FFFFFF" stroke="#DC2626" stroke-width="11" stroke-linejoin="round"/><text x="60" y="48" text-anchor="middle" fill="#1E293B" font-family="Inter,sans-serif" font-weight="800" font-size="14">YIELD</text></svg>',
+        doNotEnter: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><rect x="12" y="12" width="96" height="96" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/><circle cx="60" cy="60" r="38" fill="#DC2626"/><rect x="30" y="51" width="60" height="18" rx="2" fill="#FFFFFF"/></svg>',
+        noLeftTurn: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><rect x="12" y="12" width="96" height="96" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/><path d="M72 86 V54 Q72 44 62 44 H42" fill="none" stroke="#1E293B" stroke-width="8" stroke-linecap="round"/><polygon points="44,32 28,44 44,56" fill="#1E293B"/><circle cx="60" cy="60" r="38" fill="none" stroke="#DC2626" stroke-width="9"/><line x1="33" y1="33" x2="87" y2="87" stroke="#DC2626" stroke-width="9"/></svg>',
+        schoolZone: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><polygon points="60,12 108,46 108,108 12,108 12,46" fill="#D9F99D" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/><circle cx="48" cy="52" r="7" fill="#1E293B"/><path d="M48 60 L48 80 M48 64 L36 74 M48 64 L60 72 M48 80 L38 98 M48 80 L58 98" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/><circle cx="72" cy="58" r="6" fill="#1E293B"/><path d="M72 65 L72 83 M72 69 L62 77 M72 69 L82 77 M72 83 L64 98 M72 83 L80 98" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round"/></svg>',
+        playgroundZone: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><polygon points="60,10 110,60 60,110 10,60" fill="#FACC15" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/><circle cx="62" cy="44" r="7" fill="#1E293B"/><path d="M62 52 L56 72 M58 56 L46 66 M58 56 L74 52 M56 72 L44 88 M56 72 L72 82 L78 92" stroke="#1E293B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        construction: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><polygon points="60,10 110,60 60,110 10,60" fill="#F97316" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/><circle cx="64" cy="40" r="6" fill="#1E293B"/><path d="M64 47 L56 68 M59 54 L45 64 M59 54 L76 64 M56 68 L48 88 M56 68 L68 88" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/><line x1="42" y1="62" x2="78" y2="86" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/></svg>',
+        railway: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><line x1="20" y1="26" x2="100" y2="94" stroke="#FFFFFF" stroke-width="20" stroke-linecap="square"/><line x1="100" y1="26" x2="20" y2="94" stroke="#FFFFFF" stroke-width="20" stroke-linecap="square"/><line x1="20" y1="26" x2="100" y2="94" stroke="#DC2626" stroke-width="11" stroke-linecap="square"/><line x1="100" y1="26" x2="20" y2="94" stroke="#DC2626" stroke-width="11" stroke-linecap="square"/></svg>',
+        slippery: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><polygon points="60,10 110,60 60,110 10,60" fill="#FACC15" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/><rect x="44" y="42" width="32" height="16" rx="4" fill="#1E293B"/><rect x="49" y="34" width="22" height="10" rx="3" fill="#1E293B"/><path d="M48 64 Q42 74 52 80 Q60 86 48 92" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round"/><path d="M72 64 Q66 74 76 80 Q84 86 72 92" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round"/></svg>',
+        roundabout: '<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto drop-shadow-sm"><polygon points="60,10 110,60 60,110 10,60" fill="#FACC15" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="60" r="18" fill="none" stroke="#1E293B" stroke-width="5.5" stroke-dasharray="28 10"/><polygon points="60,34 52,44 68,44" fill="#1E293B"/><polygon points="84,60 74,52 74,68" fill="#1E293B"/></svg>'
+      };
+
+      /*************************************************************************
+       * 2. OFFICIAL ALBERTA CLASS 7 QUESTION BANK (60 Questions, 6 Categories)
+       *************************************************************************/
+      const CATEGORIES = [
+        { id: 'signs', name: 'Road Signs & Signals', icon: '🛑' },
+        { id: 'gdl', name: 'GDL & Class 7 Rules', icon: '🪪' },
+        { id: 'row', name: 'Right-of-Way & Intersections', icon: '🚦' },
+        { id: 'speed', name: 'Speed Limits & Zones', icon: '⚡' },
+        { id: 'safe', name: 'Safe Driving & Road Rules', icon: '🛡️' },
+        { id: 'parking', name: 'Parking & Vehicle Safety', icon: '🅿️' }
+      ];
+
+      const QUESTIONS = [
+        // ROAD SIGNS & SIGNALS (10)
+        { id: 's1', cat: 'signs', svg: 'stop', q: 'What must you do when you approach this red octagonal sign?', options: ['Slow down and proceed if clear', 'Come to a complete stop before the stop line or crosswalk', 'Yield only to pedestrians', 'Honk and proceed carefully'], a: 1, exp: 'A STOP sign requires a complete stop before the marked stop line. If there is no line, stop before the crosswalk; if there is no crosswalk, stop before entering the intersection.', cite: "Alberta Driver's Guide — Signs & Signals" },
+        { id: 's2', cat: 'signs', svg: 'yield', q: 'What does this triangular sign instruct you to do?', options: ['Stop completely every time', 'Speed up to merge quickly', 'Slow down and yield the right-of-way to cross traffic and pedestrians', 'Do not enter this roadway'], a: 2, exp: 'A YIELD sign means you must give the right-of-way to all traffic and pedestrians close enough to be a hazard. Stop if necessary.', cite: "Alberta Driver's Guide — Signs & Signals" },
+        { id: 's3', cat: 'signs', svg: 'doNotEnter', q: 'What does this sign indicate?', options: ['No parking allowed', 'Do not enter — wrong way', 'Dead end road ahead', 'Yield to oncoming vehicles'], a: 1, exp: 'A red circle with a horizontal white bar means DO NOT ENTER. It prevents drivers from entering one-way streets or ramps in the wrong direction.', cite: "Alberta Driver's Guide — Signs & Signals" },
+        { id: 's4', cat: 'signs', svg: 'noLeftTurn', q: 'What does this regulatory sign mean?', options: ['Left turn lane ahead', 'Do not turn left at this intersection', 'No U-turns allowed', 'Turn left only'], a: 1, exp: 'A red circle with a diagonal slash over a left-turn arrow prohibits left turns at that intersection.', cite: "Alberta Driver's Guide — Signs & Signals" },
+        { id: 's5', cat: 'signs', svg: 'schoolZone', q: 'What does this five-sided fluorescent yellow-green sign warn you of?', options: ['Playground zone', 'Pedestrian overpass', 'School zone or school crosswalk ahead', 'Hospital entrance'], a: 2, exp: 'A five-sided (pentagon) sign indicates a school zone or school crosswalk. Watch carefully for children and obey posted speed limits.', cite: "Alberta Driver's Guide — Signs & Signals" },
+        { id: 's6', cat: 'signs', svg: 'playgroundZone', q: 'What does this yellow diamond sign with a running child mean?', options: ['School zone', 'Playground zone or area', 'Pedestrian mall', 'Rest area ahead'], a: 1, exp: 'This diamond sign warns of a playground zone. In Alberta, playground zones are in effect from 8:30 a.m. to 1 hour after sunset every day.', cite: "Alberta Driver's Guide — Signs & Signals" },
+        { id: 's7', cat: 'signs', svg: 'construction', q: 'What do orange diamond-shaped signs indicate in Alberta?', options: ['Tourist attractions', 'Permanent road hazards', 'Construction, maintenance, or road work ahead', 'Provincial park boundaries'], a: 2, exp: 'Orange signs warn of construction and road maintenance zones. Slow down, watch for workers, and remember fines double when workers are present.', cite: "Alberta Driver's Guide — Signs & Signals" },
+        { id: 's8', cat: 'signs', svg: 'railway', q: 'What does this red and white X-shaped sign mark?', options: ['Hospital crossing', 'Four-way intersection', 'Railway crossing', 'Closed bridge'], a: 2, exp: 'The red and white crossbuck marks the exact location of a railway crossing. Always look and listen for trains before crossing.', cite: "Alberta Driver's Guide — Signs & Signals" },
+        { id: 's9', cat: 'signs', svg: 'slippery', q: 'What hazard does this warning sign show?', options: ['Winding road ahead', 'Bumpy road ahead', 'Slippery when wet', 'Steep hill ahead'], a: 2, exp: 'This sign warns that the road surface may become slippery when wet. Reduce speed and avoid sudden braking or steering.', cite: "Alberta Driver's Guide — Signs & Signals" },
+        { id: 's10', cat: 'signs', svg: 'roundabout', q: 'What does this warning sign tell you is ahead?', options: ['U-turn permitted', 'Roundabout / traffic circle ahead', 'Rotary parking lot', 'Dead-end turnaround'], a: 1, exp: 'This sign warns that a roundabout or traffic circle is ahead. Slow down and yield to traffic already inside the circle.', cite: "Alberta Driver's Guide — Signs & Signals" },
+
+        // GDL & CLASS 7 RULES (10)
+        { id: 'g1', cat: 'gdl', q: 'What is the maximum legal blood alcohol concentration (BAC) for a Class 7 learner driver?', options: ['0.05%', '0.02%', '0.08%', '0.00% (zero tolerance)'], a: 3, exp: 'Alberta has a zero-tolerance policy for alcohol and drugs for all GDL drivers, including Class 7 learners. Your BAC must be 0.00%.', cite: "Alberta Driver's Guide — Graduated Driver Licensing (GDL)" },
+        { id: 'g2', cat: 'gdl', q: 'During what hours is a Class 7 learner NOT permitted to drive?', options: ['11:00 p.m. to 6:00 a.m.', 'Midnight (12:00 a.m.) to 5:00 a.m.', '10:00 p.m. to 5:00 a.m.', '1:00 a.m. to 6:00 a.m.'], a: 1, exp: 'Class 7 learner drivers are not allowed to drive between midnight (12:00 a.m.) and 5:00 a.m., even with a supervising driver.', cite: "Alberta Driver's Guide — Graduated Driver Licensing (GDL)" },
+        { id: 'g3', cat: 'gdl', q: 'Who is legally allowed to supervise a Class 7 learner driver?', options: ['Anyone 18+ with a Class 5 GDL licence', 'A parent with any valid licence', 'A fully licensed (non-GDL) Class 5 driver who is at least 18 years old', 'Any driver over 21 years old'], a: 2, exp: 'A Class 7 learner must be accompanied by a supervising driver who is 18 or older, holds a valid non-GDL (full) Class 5 licence, and sits in the front passenger seat.', cite: "Alberta Driver's Guide — Graduated Driver Licensing (GDL)" },
+        { id: 'g4', cat: 'gdl', q: "How long must you hold a Class 7 learner's licence before taking the Class 5 road test?", options: ['6 months', '1 year (12 months)', '18 months', '2 years'], a: 1, exp: "You must hold a Class 7 learner's licence for at least 1 year and be at least 16 years old before attempting the Class 5 road test.", cite: "Alberta Driver's Guide — Graduated Driver Licensing (GDL)" },
+        { id: 'g5', cat: 'gdl', q: "At how many demerit points is a GDL driver's licence (Class 7 or Class 5 GDL) suspended?", options: ['15 points', '12 points', '8 points', '6 points'], a: 2, exp: 'GDL drivers are suspended at 8 demerit points within a 2-year period, compared to 15 demerit points for fully licensed drivers.', cite: "Alberta Driver's Guide — Demerit Point System" },
+        { id: 'g6', cat: 'gdl', q: 'How many passengers is a Class 7 learner allowed to carry?', options: ['Only the supervising driver', 'Up to 2 passengers', 'No more passengers than there are working seatbelts', 'Maximum of 3 passengers'], a: 2, exp: 'A Class 7 learner may carry as many passengers as there are working seatbelts, provided the supervising driver sits directly beside them in the front seat.', cite: "Alberta Driver's Guide — Graduated Driver Licensing (GDL)" },
+        { id: 'g7', cat: 'gdl', q: "What is the minimum age to apply for an Alberta Class 7 learner's licence?", options: ['14 years old', '15 years old', '16 years old', '17 years old'], a: 0, exp: "In Alberta, you can apply for a Class 7 learner's licence at age 14 with parental or legal guardian consent.", cite: "Alberta Driver's Guide — Getting a Licence" },
+        { id: 'g8', cat: 'gdl', q: 'How long is the standard probationary period for a Class 5 GDL driver?', options: ['1 year', '2 years', '3 years', '6 months'], a: 1, exp: 'Drivers stay in the Class 5 GDL stage for at least 2 years. Eligible drivers who remain suspension-free for the last 12 months exit GDL automatically.', cite: "Alberta Driver's Guide — Graduated Driver Licensing (GDL)" },
+        { id: 'g9', cat: 'gdl', q: 'Where must the supervising driver sit while a Class 7 learner is driving?', options: ['In any seat with a seatbelt', 'Directly behind the driver', 'In the front seat directly beside the driver', 'In the rear right seat'], a: 2, exp: 'The supervising driver must sit in the front passenger seat right beside the Class 7 learner so they can assist if needed.', cite: "Alberta Driver's Guide — Graduated Driver Licensing (GDL)" },
+        { id: 'g10', cat: 'gdl', q: 'Is a Class 7 learner allowed to drive a motorcycle alone?', options: ['Yes, during daylight only', 'Yes, under 80 km/h', 'No, never without a fully licensed supervising driver', 'Yes, with a Class 5 parent following in a car'], a: 2, exp: 'Class 7 learners must always be accompanied by a qualified supervising driver when operating a motor vehicle.', cite: "Alberta Driver's Guide — Class 7 Licence" },
+
+        // RIGHT-OF-WAY & INTERSECTIONS (10)
+        { id: 'r1', cat: 'row', q: 'Two vehicles arrive at an uncontrolled intersection (no signs or signals) at the same time. Who has the right-of-way?', options: ['The larger vehicle', 'The vehicle on the left', 'The vehicle on the right', 'Whoever flashes their lights first'], a: 2, exp: 'At an uncontrolled intersection, you must yield to the vehicle on your right.', cite: "Alberta Driver's Guide — Right-of-Way" },
+        { id: 'r2', cat: 'row', q: 'At a four-way stop, two vehicles arrive at the exact same time on adjacent streets. Who goes first?', options: ['The vehicle turning left', 'The vehicle on the right', 'The vehicle on the left', 'The vehicle travelling north'], a: 1, exp: 'When two vehicles reach a 4-way stop simultaneously, the driver on the left must yield to the driver on the right.', cite: "Alberta Driver's Guide — Intersections" },
+        { id: 'r3', cat: 'row', q: 'Who has the right-of-way inside a roundabout or traffic circle in Alberta?', options: ['Vehicles entering the circle', 'Traffic already inside the circle', 'Vehicles entering from the right', 'Larger commercial trucks'], a: 1, exp: 'Drivers entering a roundabout or traffic circle must always yield to traffic already travelling inside the circle.', cite: "Alberta Driver's Guide — Traffic Circles & Roundabouts" },
+        { id: 'r4', cat: 'row', q: 'You are approaching a stopped school bus with alternating flashing RED lights on an undivided highway. What must you do?', options: ['Slow to 30 km/h and pass carefully', 'Stop at least 20 metres away in both directions until the red lights stop flashing', 'Stop only if you are behind the bus', 'Honk to warn children'], a: 1, exp: 'On an undivided highway, traffic in BOTH directions must stop approximately 20 metres from a school bus displaying alternating flashing red lights.', cite: "Alberta Driver's Guide — School Buses" },
+        { id: 'r5', cat: 'row', q: 'When you see a school bus displaying alternating flashing AMBER (yellow) lights, what should you expect?', options: ['It is turning right', 'It is about to stop to load or unload students — slow down and prepare to stop', 'It is safe to pass at full speed', 'It is out of service'], a: 1, exp: 'Flashing amber lights warn drivers that the school bus is preparing to stop and activate its flashing red lights.', cite: "Alberta Driver's Guide — School Buses" },
+        { id: 'r6', cat: 'row', q: 'An emergency vehicle with flashing lights and siren approaches from behind. What must you do?', options: ['Speed up to clear the lane', 'Pull safely to the right curb or edge of the road and come to a complete stop', 'Stop immediately in your lane', 'Move into the left lane'], a: 1, exp: 'Pull safely as far to the right as possible and stop until the emergency vehicle has passed. Do not block intersections.', cite: "Alberta Driver's Guide — Emergency Vehicles" },
+        { id: 'r7', cat: 'row', q: 'You are leaving an alley or driveway to enter a roadway. What must you do?', options: ['Slow down and yield only to cars', 'Stop before the sidewalk/crosswalk and yield to pedestrians and all traffic', 'Honk and pull out slowly', 'Merge without stopping if clear'], a: 1, exp: 'Before entering a street from an alley, driveway, or parking lot, you must stop before the sidewalk and yield to pedestrians and roadway traffic.', cite: "Alberta Driver's Guide — Right-of-Way" },
+        { id: 'r8', cat: 'row', q: 'What does a flashing GREEN arrow at an intersection mean in Alberta?', options: ['Yield to oncoming traffic before turning', 'Protected turn — oncoming traffic is stopped; turn in the direction of the arrow', 'Caution, light about to turn red', 'Pedestrians have priority'], a: 1, exp: 'A green arrow indicates a protected turn in the direction of the arrow while oncoming traffic is stopped.', cite: "Alberta Driver's Guide — Traffic Lights" },
+        { id: 'r9', cat: 'row', q: 'When may you legally make a right turn on a red light in Alberta?', options: ['Never', 'Only after coming to a complete stop, yielding to pedestrians and traffic, unless a sign prohibits it', 'Without stopping if no cars are coming', 'Only between 7 a.m. and 7 p.m.'], a: 1, exp: 'Right turns on red are allowed in Alberta after a complete stop and yielding to all pedestrians and cross traffic, unless a sign forbids it.', cite: "Alberta Driver's Guide — Traffic Lights" },
+        { id: 'r10', cat: 'row', q: 'You are at a red light on a one-way street turning left onto another one-way street. Is this allowed?', options: ['No, never', 'Yes, after a complete stop and yielding, unless posted otherwise', 'Only if there is a green arrow', 'Only between midnight and 5 a.m.'], a: 1, exp: 'In Alberta, you may turn left on a red light from a one-way street onto another one-way street after stopping completely and yielding, unless prohibited by a sign.', cite: "Alberta Driver's Guide — Traffic Lights" },
+
+        // SPEED LIMITS & ZONES (10)
+        { id: 'sp1', cat: 'speed', q: 'What is the maximum speed limit in an urban area (city or town) unless otherwise posted?', options: ['30 km/h', '40 km/h', '50 km/h', '60 km/h'], a: 2, exp: 'Unless signs state otherwise, the maximum speed limit in Alberta urban areas is 50 km/h.', cite: "Alberta Driver's Guide — Speed Limits" },
+        { id: 'sp2', cat: 'speed', q: 'What is the maximum speed limit on a rural primary highway outside an urban area unless posted otherwise?', options: ['80 km/h', '90 km/h', '100 km/h', '110 km/h'], a: 2, exp: 'The default speed limit on Alberta primary highways outside urban areas is 100 km/h unless posted otherwise.', cite: "Alberta Driver's Guide — Speed Limits" },
+        { id: 'sp3', cat: 'speed', q: 'What is the maximum speed limit in a school zone or playground zone in Alberta?', options: ['20 km/h', '30 km/h', '40 km/h', '50 km/h'], a: 1, exp: 'Unless posted otherwise, the speed limit in both school zones and playground zones is 30 km/h.', cite: "Alberta Driver's Guide — School & Playground Zones" },
+        { id: 'sp4', cat: 'speed', q: 'What are the standard hours for a playground zone in Alberta (unless posted otherwise)?', options: ['8:00 a.m. to 4:30 p.m. on school days', '8:30 a.m. to 1 hour after sunset every day', '7:30 a.m. to 9:00 p.m. on weekends', 'Sunrise to sunset'], a: 1, exp: 'Playground zones are in effect every day of the year from 8:30 a.m. until 1 hour after sunset.', cite: "Alberta Driver's Guide — School & Playground Zones" },
+        { id: 'sp5', cat: 'speed', q: 'You are passing a stopped emergency vehicle, tow truck, or roadside worker with flashing lights. What must you do?', options: ['Maintain your speed in the next lane', 'Slow to 60 km/h or the posted limit (whichever is lower) in the lane closest to the vehicle', 'Come to a complete stop on the highway', 'Slow to 80 km/h only'], a: 1, exp: 'In Alberta, slow to 60 km/h (or lower if posted) and move over to a farther lane if safe when passing stopped emergency vehicles, tow trucks, or roadside workers with flashing lights.', cite: "Alberta Driver's Guide — Passing Roadside Workers" },
+        { id: 'sp6', cat: 'speed', q: 'What happens to speeding fines in a construction zone when workers are present?', options: ['They stay the same', 'They are reduced by 10%', 'They are doubled', 'They result in automatic licence suspension'], a: 2, exp: 'Speeding fines in Alberta construction zones are doubled when workers are present.', cite: "Alberta Driver's Guide — Construction Zones" },
+        { id: 'sp7', cat: 'speed', q: 'What is the maximum speed limit in an alley in Alberta?', options: ['15 km/h', '20 km/h', '30 km/h', '40 km/h'], a: 1, exp: 'The speed limit in an alley in Alberta is 20 km/h unless posted otherwise.', cite: "Alberta Driver's Guide — Speed Limits" },
+        { id: 'sp8', cat: 'speed', q: 'What are the standard hours for a school zone on school days unless posted otherwise?', options: ['8:00–9:30 a.m., 11:30 a.m.–1:30 p.m., and 3:00–4:30 p.m.', '8:30 a.m. to 1 hour after sunset', '7:00 a.m. to 6:00 p.m.', '9:00 a.m. to 3:30 p.m.'], a: 0, exp: 'Provincial default school zone hours are 8:00–9:30 a.m., 11:30 a.m.–1:30 p.m., and 3:00–4:30 p.m. on school days.', cite: "Alberta Driver's Guide — School & Playground Zones" },
+        { id: 'sp9', cat: 'speed', q: 'What is the maximum speed limit in a highway construction zone when signs are posted?', options: ['Always obey the posted construction speed limit', '100 km/h', '90 km/h', '110 km/h'], a: 0, exp: 'Always obey the posted speed limit in construction zones and adjust speed for road conditions and worker safety.', cite: "Alberta Driver's Guide — Construction Zones" },
+        { id: 'sp10', cat: 'speed', q: 'In poor weather such as fog, ice, or heavy snow, you should:', options: ['Drive the exact posted speed limit', 'Drive with your hazard lights on at 100 km/h', 'Reduce your speed to match road and visibility conditions', 'Follow the vehicle ahead closely'], a: 2, exp: 'Posted speed limits are for ideal conditions. Reduce speed to match weather, traffic, and road conditions.', cite: "Alberta Driver's Guide — Driving Conditions" },
+
+        // SAFE DRIVING & ROAD RULES (10)
+        { id: 'sf1', cat: 'safe', q: 'When approaching an oncoming vehicle at night, within what distance must you dim your high-beam headlights?', options: ['100 metres', '150 metres', '300 metres', '500 metres'], a: 2, exp: 'Switch from high beams to low beams when within 300 metres of an oncoming vehicle.', cite: "Alberta Driver's Guide — Headlights & Night Driving" },
+        { id: 'sf2', cat: 'safe', q: 'When following another vehicle at night, within what distance must you switch to low beams?', options: ['50 metres', '100 metres', '150 metres', '300 metres'], a: 2, exp: 'Switch from high beams to low beams when within 150 metres behind another vehicle.', cite: "Alberta Driver's Guide — Headlights & Night Driving" },
+        { id: 'sf3', cat: 'safe', q: 'How far back must you stay when following an emergency vehicle with flashing lights and siren?', options: ['50 metres', '100 metres', '150 metres', '200 metres'], a: 2, exp: 'Never follow closer than 150 metres behind an emergency vehicle responding to an emergency.', cite: "Alberta Driver's Guide — Emergency Vehicles" },
+        { id: 'sf4', cat: 'safe', q: 'What do YELLOW pavement markings separate?', options: ['Lanes moving in the same direction', 'Traffic moving in opposite directions', 'Bike lanes from car lanes', 'Parking stalls'], a: 1, exp: 'Yellow lines separate traffic moving in opposite directions. White lines separate lanes moving in the same direction.', cite: "Alberta Driver's Guide — Pavement Markings" },
+        { id: 'sf5', cat: 'safe', q: 'When parking uphill WITH a curb, which way should you turn your front wheels?', options: ['Straight ahead', 'Toward the curb (right)', 'Away from the curb (left)', 'It does not matter'], a: 2, exp: 'Uphill with a curb: turn front wheels LEFT (away from the curb). Remember: "Up, Up, and Away!"', cite: "Alberta Driver's Guide — Parking on Hills" },
+        { id: 'sf6', cat: 'safe', q: 'When parking downhill (with or without a curb), which way should you turn your front wheels?', options: ['Away from the curb (left)', 'Toward the curb / edge of the road (right)', 'Straight ahead', 'Toward the centre line'], a: 1, exp: 'Downhill: always turn your front wheels RIGHT (toward the curb or road edge).', cite: "Alberta Driver's Guide — Parking on Hills" },
+        { id: 'sf7', cat: 'safe', q: 'What should you do if your vehicle starts to hydroplane on wet pavement?', options: ['Slam on the brakes immediately', 'Turn the steering wheel sharply', 'Ease off the gas pedal and steer straight until tires regain grip', 'Shift into reverse'], a: 2, exp: 'Ease off the accelerator, keep the wheel straight, and avoid sudden braking until tires regain contact.', cite: "Alberta Driver's Guide — Handling Emergencies" },
+        { id: 'sf8', cat: 'safe', q: 'Before changing lanes, what is the proper order of safety checks?', options: ['Signal, move, check mirrors', 'Check mirrors, signal, check blind spot (shoulder check), move when safe', 'Check blind spot only', 'Honk and change lanes'], a: 1, exp: 'Use Mirror → Signal → Shoulder Check (blind spot) before making any lane change.', cite: "Alberta Driver's Guide — Lane Changing" },
+        { id: 'sf9', cat: 'safe', q: 'What is the recommended minimum following distance under ideal driving conditions?', options: ['1 second', '2 seconds', '4 seconds', '6 seconds'], a: 1, exp: 'Maintain at least a 2-second following distance under good conditions (4+ seconds in poor weather).', cite: "Alberta Driver's Guide — Following Distance" },
+        { id: 'sf10', cat: 'safe', q: 'What do double solid YELLOW lines on a highway mean?', options: ['Passing is allowed with caution', 'Passing is prohibited in both directions', 'Passing is allowed on hills only', 'Bus lane only'], a: 1, exp: 'Double solid yellow lines mean passing is not allowed for traffic travelling in either direction.', cite: "Alberta Driver's Guide — Pavement Markings" },
+
+        // PARKING & VEHICLE SAFETY (10)
+        { id: 'p1', cat: 'parking', q: 'How close to a fire hydrant may you legally park in Alberta?', options: ['No closer than 3 metres', 'No closer than 5 metres', 'No closer than 10 metres', 'No closer than 15 metres'], a: 1, exp: 'You must not park within 5 metres of a fire hydrant.', cite: "Alberta Driver's Guide — Parking" },
+        { id: 'p2', cat: 'parking', q: 'How close to a stop sign, yield sign, or crosswalk may you park?', options: ['2 metres', '3 metres', '5 metres', '10 metres'], a: 2, exp: 'Do not park within 5 metres of a stop sign, yield sign, or crosswalk.', cite: "Alberta Driver's Guide — Parking" },
+        { id: 'p3', cat: 'parking', q: 'Who is legally responsible for ensuring passengers under 16 years old are properly buckled in seatbelts?', options: ["The passenger's parents only", 'The driver of the vehicle', 'The oldest passenger', 'The police'], a: 1, exp: 'In Alberta, the driver is legally responsible for ensuring passengers under 16 are properly secured.', cite: "Alberta Driver's Guide — Seatbelts & Child Safety" },
+        { id: 'p4', cat: 'parking', q: "Under Alberta's distracted driving law, which of the following is prohibited while driving?", options: ['Using a hand-held cell phone or texting', 'Adjusting the mirror when stopped at a red light', 'Using a Bluetooth hands-free system', 'Listening to the radio'], a: 0, exp: 'Alberta prohibits using hand-held cell phones, texting, emailing, reading, personal grooming, and manually programming GPS while driving.', cite: "Alberta Driver's Guide — Distracted Driving" },
+        { id: 'p5', cat: 'parking', q: 'How close to a railway crossing are you prohibited from parking?', options: ['5 metres', '10 metres', '15 metres', '20 metres'], a: 2, exp: 'Do not park within 15 metres of a railway crossing.', cite: "Alberta Driver's Guide — Parking" },
+        { id: 'p6', cat: 'parking', q: 'When parallel parking on a two-way street, how close must your tires be to the curb?', options: ['Within 15 cm', 'Within 30 cm', 'Within 50 cm', 'Within 1 metre'], a: 2, exp: 'Tires must be parallel to and within 50 cm (half a metre) of the curb.', cite: "Alberta Driver's Guide — Parallel Parking" },
+        { id: 'p7', cat: 'parking', q: 'When parking on a hill WITHOUT a curb, which way should your front wheels face?', options: ['Always left (toward the road)', 'Always right (toward the edge/shoulder)', 'Straight ahead', 'Left for uphill, right for downhill'], a: 1, exp: 'Whenever there is NO curb, turn your front wheels to the RIGHT so if the car rolls, it moves onto the shoulder.', cite: "Alberta Driver's Guide — Parking on Hills" },
+        { id: 'p8', cat: 'parking', q: 'What should you do when you see a pedestrian waiting at a marked or unmarked crosswalk?', options: ['Honk and continue if you are in a hurry', 'Slow down and stop to yield the right-of-way', 'Wave them across while moving slowly', 'Only stop if traffic lights are red'], a: 1, exp: 'Drivers must yield to pedestrians at both marked and unmarked crosswalks.', cite: "Alberta Driver's Guide — Pedestrians" },
+        { id: 'p9', cat: 'parking', q: 'Before backing up your vehicle, you should:', options: ['Rely solely on your backup camera', 'Check mirrors only', 'Do a 360° visual check around the vehicle and look over your shoulder while reversing', 'Honk three times and go fast'], a: 2, exp: 'Always check all around your vehicle and look over your shoulder in the direction you are reversing.', cite: "Alberta Driver's Guide — Basic Driving Skills" },
+        { id: 'p10', cat: 'parking', q: 'Is it legal to park blocking a private driveway?', options: ['Yes, for under 5 minutes', 'No, never block a driveway or garage entrance', 'Yes, with hazard lights on', 'Only at night'], a: 1, exp: 'You may never park across or within 1.5 metres of a driveway or garage entrance.', cite: "Alberta Driver's Guide — Parking" }
+      ];
+
+      /*************************************************************************
+       * 3. SAFE STORAGE & SPACED REPETITION ENGINE (localStorage + fallback)
+       *************************************************************************/
+      const STORAGE_KEY = 'ab_class7_study_v1';
+      const INTERVAL_LADDER = [10 / 1440, 1, 3, 7, 14];
+      let memoryFallbackStorage = null;
+
+      function defaultState() {
+        return {
+          memory: {},
+          activityLog: [],
+          streakDays: 0,
+          lastStudyDate: null,
+          mockHistory: [],
+          autoStop: true
+        };
+      }
+
+      function migrateMemoryEntry(m) {
+        const obj = (m && typeof m === 'object') ? m : {};
+        const timesSeen = typeof obj.timesSeen === 'number' && !isNaN(obj.timesSeen) ? obj.timesSeen : 0;
+        const timesCorrect = typeof obj.timesCorrect === 'number' && !isNaN(obj.timesCorrect) ? obj.timesCorrect : 0;
+        const attempts = typeof obj.attempts === 'number' && !isNaN(obj.attempts) ? obj.attempts : timesSeen;
+        const correctCount = typeof obj.correctCount === 'number' && !isNaN(obj.correctCount) ? obj.correctCount : timesCorrect;
+        const wrongCount = typeof obj.wrongCount === 'number' && !isNaN(obj.wrongCount) ? obj.wrongCount : Math.max(0, attempts - correctCount);
+        const lastAnswered = typeof obj.lastAnswered === 'number' && !isNaN(obj.lastAnswered) ? obj.lastAnswered : (typeof obj.lastAnsweredAt === 'number' ? obj.lastAnsweredAt : 0);
+        const history = Array.isArray(obj.history)
+          ? obj.history
+              .filter(h => h && typeof h === 'object')
+              .map(h => ({ correct: Boolean(h.correct), timestamp: Number(h.timestamp) || lastAnswered || Date.now() }))
+              .slice(-10)
+          : [];
+
+        return {
+          status: (obj.status === 'learning' || obj.status === 'review' || obj.status === 'mastered') ? obj.status : 'new',
+          streak: typeof obj.streak === 'number' && !isNaN(obj.streak) ? obj.streak : 0,
+          ease: typeof obj.ease === 'number' && !isNaN(obj.ease) ? obj.ease : 2.5,
+          intervalDays: typeof obj.intervalDays === 'number' && !isNaN(obj.intervalDays) ? obj.intervalDays : 0,
+          nextReviewAt: typeof obj.nextReviewAt === 'number' && !isNaN(obj.nextReviewAt) ? obj.nextReviewAt : 0,
+          timesSeen,
+          timesCorrect,
+          lastAnsweredAt: lastAnswered,
+          attempts,
+          correctCount,
+          wrongCount,
+          history,
+          lastAnswered
+        };
+      }
+
+      function migrateState(parsed) {
+        const base = defaultState();
+        if (!parsed || typeof parsed !== 'object') return base;
+        const migratedMemory = {};
+        if (parsed.memory && typeof parsed.memory === 'object') {
+          Object.keys(parsed.memory).forEach(qid => {
+            migratedMemory[qid] = migrateMemoryEntry(parsed.memory[qid]);
+          });
+        }
+        return {
+          memory: migratedMemory,
+          activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog.slice(0, 30) : [],
+          streakDays: typeof parsed.streakDays === 'number' && !isNaN(parsed.streakDays) ? parsed.streakDays : 0,
+          lastStudyDate: typeof parsed.lastStudyDate === 'string' ? parsed.lastStudyDate : null,
+          mockHistory: Array.isArray(parsed.mockHistory) ? parsed.mockHistory.slice(0, 20) : [],
+          autoStop: typeof parsed.autoStop === 'boolean' ? parsed.autoStop : true
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          return migrateState(JSON.parse(raw));
+        } catch (err) {
+          if (memoryFallbackStorage) return migrateState(memoryFallbackStorage);
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+
+      // Ask the browser to keep saved progress instead of clearing it under storage pressure
+      try {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+      } catch (e) {}
+
+      function saveState() {
+        memoryFallbackStorage = state;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Storage blocked or quota exceeded; silent fallback to in-memory
+        }
+      }
+
+      function getMem(qid) {
+        return state.memory[qid] ? migrateMemoryEntry(state.memory[qid]) : migrateMemoryEntry(null);
+      }
+
+      function recordDailyStreak() {
+        const today = new Date().toISOString().slice(0, 10);
+        if (state.lastStudyDate === today) return;
+        const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        if (state.lastStudyDate === yesterday) {
+          state.streakDays += 1;
+        } else {
+          state.streakDays = 1;
+        }
+        state.lastStudyDate = today;
+      }
+
+      function updateMemory(qid, isCorrect) {
+        const now = Date.now();
+        const m = getMem(qid);
+        m.timesSeen += 1;
+        m.attempts += 1;
+        m.lastAnsweredAt = now;
+        m.lastAnswered = now;
+
+        if (isCorrect) {
+          m.timesCorrect += 1;
+          m.correctCount += 1;
+          m.streak += 1;
+          m.ease = Math.min(3.0, Number((m.ease + 0.1).toFixed(2)));
+          const idx = Math.min(m.streak - 1, INTERVAL_LADDER.length - 1);
+          const days = INTERVAL_LADDER[idx];
+          m.intervalDays = days;
+          m.nextReviewAt = now + days * 86400000;
+          m.status = m.streak >= 3 ? 'mastered' : 'review';
+        } else {
+          m.wrongCount += 1;
+          m.streak = 0;
+          m.ease = Math.max(1.3, Number((m.ease - 0.25).toFixed(2)));
+          m.intervalDays = 0;
+          m.nextReviewAt = now;
+          m.status = 'learning';
+        }
+
+        m.history = m.history.concat([{ correct: Boolean(isCorrect), timestamp: now }]).slice(-10);
+        state.memory[qid] = m;
+
+        const qObj = QUESTIONS.find(item => item.id === qid);
+        state.activityLog.unshift({
+          qid,
+          cat: qObj ? qObj.cat : '',
+          correct: Boolean(isCorrect),
+          timestamp: now
+        });
+        state.activityLog = state.activityLog.slice(0, 30);
+
+        recordDailyStreak();
+        saveState();
+        updateHeaderBadges();
+      }
+
+      function getStats() {
+        const now = Date.now();
+        let newCount = 0, learningCount = 0, dueReviewCount = 0, masteredCount = 0;
+        let totalWeight = 0;
+
+        QUESTIONS.forEach(q => {
+          const m = getMem(q.id);
+          if (m.status === 'new') {
+            newCount++;
+          } else if (m.status === 'learning') {
+            learningCount++;
+            totalWeight += 0.25;
+          } else if (m.status === 'mastered') {
+            masteredCount++;
+            totalWeight += 1.0;
+            if (m.nextReviewAt <= now) dueReviewCount++;
+          } else {
+            totalWeight += 0.65;
+            if (m.nextReviewAt <= now) dueReviewCount++;
+          }
+        });
+
+        const readiness = Math.round((totalWeight / QUESTIONS.length) * 100);
+        return { newCount, learningCount, dueReviewCount, masteredCount, readiness };
+      }
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = a[i];
+          a[i] = a[j];
+          a[j] = tmp;
+        }
+        return a;
+      }
+
+      function buildSmartSession(length, categoryFilter) {
+        const now = Date.now();
+        const pool = categoryFilter ? QUESTIONS.filter(q => q.cat === categoryFilter) : QUESTIONS;
+        const weak = [];
+        const dueLearned = [];
+        const unseen = [];
+        const refreshOldest = [];
+
+        pool.forEach(q => {
+          const m = getMem(q.id);
+          if (m.status === 'learning') weak.push({ q, m });
+          else if ((m.status === 'review' || m.status === 'mastered') && m.nextReviewAt <= now) dueLearned.push({ q, m });
+          else if (m.status === 'new') unseen.push({ q, m });
+          else refreshOldest.push({ q, m });
+        });
+
+        weak.sort((a, b) => a.m.lastAnsweredAt - b.m.lastAnsweredAt);
+        dueLearned.sort((a, b) => a.m.nextReviewAt - b.m.nextReviewAt);
+        refreshOldest.sort((a, b) => a.m.lastAnsweredAt - b.m.lastAnsweredAt);
+        const unseenShuffled = shuffle(unseen);
+
+        const selected = [];
+        const pick = (arr, limit) => {
+          let count = 0;
+          while (selected.length < length && arr.length > 0 && count < limit) {
+            selected.push(arr.shift().q);
+            count++;
+          }
+        };
+
+        pick(weak, Math.ceil(length * 0.4));
+        pick(dueLearned, Math.ceil(length * 0.35));
+        pick(unseenShuffled, Math.ceil(length * 0.4));
+        pick(refreshOldest, 2);
+        pick(weak, length);
+        pick(dueLearned, length);
+        pick(unseenShuffled, length);
+        pick(refreshOldest, length);
+
+        return shuffle(selected);
+      }
+
+      /*************************************************************************
+       * 4. UI STATE, ESCAPING & HELPERS
+       *************************************************************************/
+      let currentView = 'home';
+      let session = null;
+      let breakdownFilter = 'all';
+      let expandedCategories = {};
+      let showActivityLog = false;
+      let toastTimer = null;
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatRelativeTime(ts) {
+        if (!ts) return 'Never';
+        const diffSec = Math.floor((Date.now() - ts) / 1000);
+        if (diffSec < 60) return 'Just now';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return diffMin + 'm ago';
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return diffHr + 'h ago';
+        const diffDay = Math.floor(diffHr / 24);
+        if (diffDay < 7) return diffDay + 'd ago';
+        try {
+          return new Date(ts).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+        } catch (e) {
+          return 'Earlier';
+        }
+      }
+
+      function updateHeaderBadges() {
+        const s = getStats();
+        const sc = document.getElementById('streak-count');
+        const rp = document.getElementById('readiness-pill');
+        if (sc) sc.textContent = String(state.streakDays);
+        if (rp) rp.textContent = s.readiness + '%';
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function showModal(title, body, actions) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').textContent = body;
+        const act = document.getElementById('modal-actions');
+        act.innerHTML = '';
+        actions.forEach(btn => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = btn.cls || 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700';
+          b.textContent = btn.label;
+          b.addEventListener('click', () => {
+            document.getElementById('modal-overlay').classList.add('hidden');
+            if (typeof btn.onClick === 'function') btn.onClick();
+          });
+          act.appendChild(b);
+        });
+        document.getElementById('modal-overlay').classList.remove('hidden');
+      }
+
+      function fireConfetti() {
+        const colors = ['#0B3A66', '#0077C8', '#10B981', '#F4B400', '#EF4444'];
+        for (let i = 0; i < 36; i++) {
+          const piece = document.createElement('div');
+          piece.className = 'confetti-piece';
+          piece.style.left = (Math.random() * 100) + 'vw';
+          piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+          piece.style.animationDelay = (Math.random() * 0.4) + 's';
+          piece.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
+          document.body.appendChild(piece);
+          setTimeout(() => { if (piece.parentNode) piece.parentNode.removeChild(piece); }, 3000);
+        }
+      }
+
+      function setActiveNav(tab) {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.getAttribute('data-nav') === tab;
+          btn.classList.toggle('text-abNavy', active);
+          btn.classList.toggle('bg-abSky', active);
+          btn.classList.toggle('text-slate-500', !active);
+        });
+      }
+
+      function navigate(view) {
+        currentView = view;
+        if (view === 'home' || view === 'mock' || view === 'study' || view === 'progress') {
+          setActiveNav(view);
+        }
+        render();
+        window.scrollTo(0, 0);
+      }
+
+      /*************************************************************************
+       * 5. QUIZ ACTIONS
+       *************************************************************************/
+      function beginMockTest() {
+        session = {
+          mode: 'mock',
+          questions: shuffle(QUESTIONS).slice(0, 30),
+          idx: 0,
+          correct: 0,
+          wrong: 0,
+          answered: false,
+          chosen: null,
+          autoStopped: false,
+          results: []
+        };
+        currentView = 'quiz';
+        setActiveNav('mock');
+        render();
+      }
+
+      function startSmartStudy(length, catId) {
+        session = {
+          mode: 'study',
+          categoryFilter: catId || null,
+          questions: buildSmartSession(length || 12, catId || null),
+          idx: 0,
+          correct: 0,
+          wrong: 0,
+          answered: false,
+          chosen: null,
+          autoStopped: false,
+          results: []
+        };
+        currentView = 'quiz';
+        setActiveNav('study');
+        render();
+      }
+
+      function handleAnswer(choiceIdx) {
+        if (!session || session.answered) return;
+        const q = session.questions[session.idx];
+        const isCorrect = choiceIdx === q.a;
+        session.answered = true;
+        session.chosen = choiceIdx;
+        if (isCorrect) session.correct += 1;
+        else session.wrong += 1;
+        session.results.push({ q, chosen: choiceIdx, isCorrect });
+        updateMemory(q.id, isCorrect);
+        renderQuizQuestion();
+      }
+
+      function handleNextQuestion() {
+        if (!session) return;
+        const isMock = session.mode === 'mock';
+        if (isMock && state.autoStop && (session.correct >= 25 || session.wrong >= 6)) {
+          session.autoStopped = true;
+          finishSession();
+          return;
+        }
+        if (session.idx + 1 >= session.questions.length) {
+          finishSession();
+          return;
+        }
+        session.idx += 1;
+        session.answered = false;
+        session.chosen = null;
+        renderQuizQuestion();
+        window.scrollTo(0, 0);
+      }
+
+      function finishSession() {
+        if (session.mode === 'mock') {
+          const passed = session.correct >= 25;
+          state.mockHistory.unshift({
+            date: new Date().toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }),
+            score: session.correct,
+            total: session.questions.length,
+            passed,
+            autoStopped: session.autoStopped
+          });
+          state.mockHistory = state.mockHistory.slice(0, 20);
+          saveState();
+          if (passed) fireConfetti();
+        } else if (session.correct / Math.max(1, session.questions.length) >= 0.8) {
+          fireConfetti();
+        }
+        currentView = 'results';
+        render();
+        window.scrollTo(0, 0);
+      }
+
+      /*************************************************************************
+       * 6. VIEW RENDERERS
+       *************************************************************************/
+      function render() {
+        updateHeaderBadges();
+        if (currentView === 'home') renderHome();
+        else if (currentView === 'mock') renderMockIntro();
+        else if (currentView === 'study') renderSmartStudyIntro();
+        else if (currentView === 'progress') renderProgress();
+        else if (currentView === 'quiz' && session) renderQuizQuestion();
+        else if (currentView === 'results' && session) renderResults();
+        else renderHome();
+      }
+
+      function renderHome() {
+        const main = document.getElementById('app-main');
+        const s = getStats();
+        main.innerHTML =
+          '<div class="space-y-4 animate-pop">' +
+            '<div class="bg-gradient-to-br from-abNavy to-abNavyLight text-white rounded-3xl p-5 shadow-md">' +
+              '<div class="flex items-start justify-between mb-3">' +
+                '<div>' +
+                  '<p class="text-sky-200 text-xs font-semibold uppercase tracking-wide">Alberta Class 7 Prep</p>' +
+                  '<h2 class="text-2xl font-extrabold mt-0.5">' + s.readiness + '% Exam Ready</h2>' +
+                '</div>' +
+                '<div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🚗</div>' +
+              '</div>' +
+              '<div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden mb-3">' +
+                '<div class="h-full bg-abGold rounded-full transition-all duration-500" style="width:' + s.readiness + '%"></div>' +
+              '</div>' +
+              '<div class="grid grid-cols-3 gap-2 text-center text-xs">' +
+                '<div class="bg-white/10 rounded-xl py-2"><div class="font-extrabold text-sm">' + s.masteredCount + '</div><div class="text-sky-200">Mastered</div></div>' +
+                '<div class="bg-white/10 rounded-xl py-2"><div class="font-extrabold text-sm">' + s.learningCount + '</div><div class="text-sky-200">Weak / Fix</div></div>' +
+                '<div class="bg-white/10 rounded-xl py-2"><div class="font-extrabold text-sm">' + s.dueReviewCount + '</div><div class="text-sky-200">Refresher</div></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 gap-3">' +
+              '<button type="button" data-action="start-study-12" class="w-full text-left bg-white hover:bg-sky-50/70 active:scale-[0.99] transition rounded-3xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-4">' +
+                '<div class="w-12 h-12 rounded-2xl bg-sky-100 text-abBlue flex items-center justify-center text-2xl shrink-0">🧠</div>' +
+                '<div class="flex-1 min-w-0">' +
+                  '<div class="font-bold text-slate-900">Smart Study Session</div>' +
+                  '<div class="text-xs text-slate-500 mt-0.5">Blends weak items, refreshers &amp; new questions so nothing is forgotten.</div>' +
+                '</div>' +
+                '<span class="text-slate-400 text-lg">›</span>' +
+              '</button>' +
+              '<button type="button" data-action="go-mock" class="w-full text-left bg-white hover:bg-sky-50/70 active:scale-[0.99] transition rounded-3xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-4">' +
+                '<div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl shrink-0">📝</div>' +
+                '<div class="flex-1 min-w-0">' +
+                  '<div class="font-bold text-slate-900">Official-Style Mock Test</div>' +
+                  '<div class="text-xs text-slate-500 mt-0.5">30 questions • 25/30 (83%) to pass • Auto-stop toggle</div>' +
+                '</div>' +
+                '<span class="text-slate-400 text-lg">›</span>' +
+              '</button>' +
+            '</div>' +
+            '<div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80">' +
+              '<h3 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2.5">Official Alberta Sources</h3>' +
+              '<div class="space-y-2 text-xs">' +
+                '<a href="https://www.alberta.ca/drivers-knowledge-test" target="_blank" rel="noopener" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 font-semibold text-abNavy">' +
+                  '<span>alberta.ca — Driver\'s Knowledge Test</span><span>↗</span>' +
+                '</a>' +
+                '<a href="https://www.alberta.ca/driver-guides-overview-and-pdf-versions" target="_blank" rel="noopener" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 font-semibold text-abNavy">' +
+                  '<span>Official Alberta Driver\'s Guide (PDF)</span><span>↗</span>' +
+                '</a>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderMockIntro() {
+        const main = document.getElementById('app-main');
+        main.innerHTML =
+          '<div class="space-y-4 animate-pop">' +
+            '<div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">' +
+              '<div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-3">📝</div>' +
+              '<h2 class="text-xl font-extrabold text-slate-900">Class 7 Mock Exam</h2>' +
+              '<p class="text-sm text-slate-600 mt-1.5 leading-relaxed">' +
+                'Simulates the real Alberta Registry knowledge test: <strong>30 multiple-choice questions</strong> across all 6 official categories. You need <strong>25/30 (83%)</strong> to pass.' +
+              '</p>' +
+              '<div class="mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">' +
+                '<div>' +
+                  '<div class="text-sm font-bold text-slate-800">Real Exam Auto-Stop</div>' +
+                  '<div class="text-xs text-slate-500">Stop immediately at 25 right or 6 wrong</div>' +
+                '</div>' +
+                '<button type="button" data-action="toggle-autostop" class="w-12 h-7 rounded-full transition-colors p-1 ' + (state.autoStop ? 'bg-abBlue' : 'bg-slate-300') + '">' +
+                  '<div class="w-5 h-5 bg-white rounded-full shadow transition-transform ' + (state.autoStop ? 'translate-x-5' : 'translate-x-0') + '"></div>' +
+                '</button>' +
+              '</div>' +
+              '<button type="button" data-action="begin-mock" class="mt-5 w-full py-3.5 rounded-2xl bg-abNavy hover:bg-abNavyLight text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">' +
+                'Start 30-Question Mock Test' +
+              '</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderSmartStudyIntro() {
+        const main = document.getElementById('app-main');
+        const s = getStats();
+        const catButtons = CATEGORIES.map(c =>
+          '<button type="button" data-action="study-cat" data-cat="' + esc(c.id) + '" class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-sky-50 text-left transition">' +
+            '<span class="flex items-center gap-2.5 text-sm font-semibold text-slate-800"><span>' + c.icon + '</span>' + esc(c.name) + '</span>' +
+            '<span class="text-xs font-bold text-abBlue">Drill ›</span>' +
+          '</button>'
+        ).join('');
+
+        main.innerHTML =
+          '<div class="space-y-4 animate-pop">' +
+            '<div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">' +
+              '<div class="w-14 h-14 rounded-2xl bg-sky-100 text-abBlue flex items-center justify-center text-3xl mb-3">🧠</div>' +
+              '<h2 class="text-xl font-extrabold text-slate-900">Smart Study Mode</h2>' +
+              '<p class="text-sm text-slate-600 mt-1.5 leading-relaxed">' +
+                'Uses spaced repetition to mix <strong>weak/missed items</strong>, <strong>scheduled refreshers</strong> of already-learned rules, and <strong>new questions</strong> so nothing is forgotten.' +
+              '</p>' +
+              '<div class="grid grid-cols-3 gap-2 my-4 text-center">' +
+                '<div class="p-2.5 rounded-xl bg-red-50 border border-red-100"><div class="text-lg font-extrabold text-red-600">' + s.learningCount + '</div><div class="text-[11px] font-semibold text-red-700">Weak</div></div>' +
+                '<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-100"><div class="text-lg font-extrabold text-amber-600">' + s.dueReviewCount + '</div><div class="text-[11px] font-semibold text-amber-700">Refreshers</div></div>' +
+                '<div class="p-2.5 rounded-xl bg-sky-50 border border-sky-100"><div class="text-lg font-extrabold text-abBlue">' + s.newCount + '</div><div class="text-[11px] font-semibold text-abNavy">New</div></div>' +
+              '</div>' +
+              '<div class="grid grid-cols-2 gap-3">' +
+                '<button type="button" data-action="start-study-10" class="py-3.5 rounded-2xl bg-abBlue text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">10 Questions</button>' +
+                '<button type="button" data-action="start-study-15" class="py-3.5 rounded-2xl bg-abNavy text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">15 Questions</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80">' +
+              '<h3 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-3">Drill a Specific Topic</h3>' +
+              '<div class="grid grid-cols-1 gap-2">' + catButtons + '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderQuizQuestion() {
+        const main = document.getElementById('app-main');
+        const q = session.questions[session.idx];
+        const total = session.questions.length;
+        const pct = Math.round(((session.idx + (session.answered ? 1 : 0)) / total) * 100);
+        const cat = CATEGORIES.find(c => c.id === q.cat);
+        const mem = getMem(q.id);
+        const isMock = session.mode === 'mock';
+
+        const statusBadge = !isMock ? (
+          mem.status === 'learning' ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">WEAK</span>' :
+          mem.status === 'mastered' ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">REFRESHER</span>' :
+          mem.status === 'review' ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">REVIEW</span>' :
+          '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-abBlue text-[10px] font-bold">NEW</span>'
+        ) : '';
+
+        const signHtml = (q.svg && SIGNS[q.svg]) ? '<div class="my-3 py-3 bg-slate-50 rounded-2xl border border-slate-100">' + SIGNS[q.svg] + '</div>' : '';
+
+        const optionsHtml = q.options.map((opt, idx) => {
+          let cls = 'bg-slate-50 hover:bg-sky-50 border-slate-200 text-slate-800';
+          let badge = String.fromCharCode(65 + idx);
+          if (session.answered) {
+            if (idx === q.a) {
+              cls = 'bg-emerald-50 border-emerald-500 text-emerald-900';
+              badge = '✓';
+            } else if (idx === session.chosen) {
+              cls = 'bg-red-50 border-red-400 text-red-900';
+              badge = '✗';
+            } else {
+              cls = 'bg-slate-50 border-slate-200 text-slate-400 opacity-75';
+            }
+          }
+          return (
+            '<button type="button" data-action="answer" data-idx="' + idx + '" ' + (session.answered ? 'disabled' : '') + ' class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 ' + cls + '">' +
+              '<span class="w-6 h-6 rounded-full bg-white border border-current/20 flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5">' + badge + '</span>' +
+              '<span class="text-sm font-semibold leading-snug">' + esc(opt) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        let feedbackHtml = '';
+        if (session.answered) {
+          const ok = session.chosen === q.a;
+          const nextLabel = (isMock && state.autoStop && (session.correct >= 25 || session.wrong >= 6)) || (session.idx + 1 >= total)
+            ? 'See Results'
+            : 'Next Question ›';
+          feedbackHtml =
+            '<div class="mt-4 p-4 rounded-2xl ' + (ok ? 'bg-emerald-50 border border-emerald-200' : 'bg-red-50 border border-red-200') + '">' +
+              '<div class="text-sm font-extrabold ' + (ok ? 'text-emerald-800' : 'text-red-800') + '">' + (ok ? 'Correct!' : 'Not quite') + '</div>' +
+              '<p class="text-xs text-slate-700 mt-1 leading-relaxed">' + esc(q.exp) + '</p>' +
+              '<p class="text-[11px] font-semibold text-slate-500 mt-2">Source: ' + esc(q.cite) + '</p>' +
+            '</div>' +
+            '<button type="button" data-action="next-q" class="mt-4 w-full py-3.5 rounded-2xl bg-abNavy hover:bg-abNavyLight text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">' +
+              nextLabel +
+            '</button>';
+        }
+
+        main.innerHTML =
+          '<div class="space-y-4 animate-pop">' +
+            '<div>' +
+              '<div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-1.5">' +
+                '<span>' + (isMock ? 'Mock Exam' : 'Smart Study') + ' • Q' + (session.idx + 1) + ' of ' + total + '</span>' +
+                '<span class="flex items-center gap-2">' +
+                  '<span class="text-emerald-600">✓ ' + session.correct + '</span>' +
+                  '<span class="text-red-500">✗ ' + session.wrong + '</span>' +
+                '</span>' +
+              '</div>' +
+              '<div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">' +
+                '<div class="h-full bg-abBlue rounded-full transition-all duration-300" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">' +
+              '<div class="flex items-center justify-between gap-2 mb-2">' +
+                '<span class="text-xs font-semibold text-slate-500">' + (cat ? cat.icon + ' ' + esc(cat.name) : '') + '</span>' +
+                statusBadge +
+              '</div>' +
+              signHtml +
+              '<h2 class="text-base font-bold text-slate-900 leading-snug mb-4">' + esc(q.q) + '</h2>' +
+              '<div class="space-y-2.5">' + optionsHtml + '</div>' +
+              feedbackHtml +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderResults() {
+        const main = document.getElementById('app-main');
+        const isMock = session.mode === 'mock';
+        const answeredCount = session.results.length;
+        const pct = answeredCount > 0 ? Math.round((session.correct / answeredCount) * 100) : 0;
+        const passed = isMock ? session.correct >= 25 : pct >= 80;
+        const missed = session.results.filter(r => !r.isCorrect);
+
+        const missedHtml = missed.length > 0
+          ? '<div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">' +
+              '<h3 class="text-sm font-bold text-slate-900 mb-3">Review Missed Questions (' + missed.length + ')</h3>' +
+              '<div class="space-y-3">' +
+                missed.map(r =>
+                  '<div class="p-3 rounded-2xl bg-red-50/70 border border-red-100 text-xs">' +
+                    '<div class="font-bold text-slate-900 mb-1">' + esc(r.q.q) + '</div>' +
+                    '<div class="text-emerald-700 font-semibold">Correct: ' + esc(r.q.options[r.q.a]) + '</div>' +
+                    '<div class="text-slate-600 mt-1">' + esc(r.q.exp) + '</div>' +
+                  '</div>'
+                ).join('') +
+              '</div>' +
+            '</div>'
+          : '';
+
+        main.innerHTML =
+          '<div class="space-y-4 animate-pop">' +
+            '<div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 text-center">' +
+              '<div class="text-5xl mb-2">' + (passed ? '🎉' : '📚') + '</div>' +
+              '<h2 class="text-2xl font-extrabold ' + (passed ? 'text-emerald-600' : 'text-abNavy') + '">' +
+                (isMock ? (passed ? 'You Passed!' : 'Keep Practicing') : 'Session Complete') +
+              '</h2>' +
+              '<p class="text-sm text-slate-600 mt-1">' +
+                (isMock && session.autoStopped ? 'Auto-stopped under official exam rules.' : 'Every question you answered has been saved to your memory tracker.') +
+              '</p>' +
+              '<div class="grid grid-cols-3 gap-2 my-5">' +
+                '<div class="p-3 rounded-2xl bg-slate-50"><div class="text-xl font-extrabold text-slate-900">' + session.correct + '/' + answeredCount + '</div><div class="text-[11px] font-semibold text-slate-500">Score</div></div>' +
+                '<div class="p-3 rounded-2xl bg-emerald-50"><div class="text-xl font-extrabold text-emerald-600">' + pct + '%</div><div class="text-[11px] font-semibold text-emerald-700">Accuracy</div></div>' +
+                '<div class="p-3 rounded-2xl bg-amber-50"><div class="text-xl font-extrabold text-amber-600">' + missed.length + '</div><div class="text-[11px] font-semibold text-amber-700">To Fix</div></div>' +
+              '</div>' +
+              '<div class="grid grid-cols-2 gap-3">' +
+                '<button type="button" data-action="start-study-12" class="py-3 rounded-2xl bg-abBlue text-white font-bold text-sm">Smart Study</button>' +
+                '<button type="button" data-action="go-progress" class="py-3 rounded-2xl bg-slate-100 text-slate-800 font-bold text-sm">View Progress</button>' +
+              '</div>' +
+            '</div>' +
+            missedHtml +
+          '</div>';
+      }
+
+      function renderProgress() {
+        const main = document.getElementById('app-main');
+        const s = getStats();
+        let totalAttempts = 0;
+        let totalCorrect = 0;
+        QUESTIONS.forEach(q => {
+          const m = getMem(q.id);
+          totalAttempts += m.attempts;
+          totalCorrect += m.correctCount;
+        });
+        const overallAcc = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
+
+        const filters = [
+          { id: 'all', label: 'All' },
+          { id: 'missed', label: 'Missed Before' },
+          { id: 'unseen', label: 'Never Seen' },
+          { id: 'strong', label: 'Improving / Mastered' }
+        ];
+
+        const matchesFilter = (m) => {
+          if (breakdownFilter === 'all') return true;
+          if (breakdownFilter === 'missed') return m.wrongCount > 0;
+          if (breakdownFilter === 'unseen') return m.attempts === 0;
+          if (breakdownFilter === 'strong') return m.status === 'mastered' || (m.attempts > 0 && m.streak >= 1 && m.correctCount >= m.wrongCount);
+          return true;
+        };
+
+        const filterHtml = filters.map(f =>
+          '<button type="button" data-action="set-filter" data-filter="' + f.id + '" ' +
+            'class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition border ' +
+            (breakdownFilter === f.id ? 'bg-abNavy text-white border-abNavy shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50') + '">' +
+            esc(f.label) +
+          '</button>'
+        ).join('');
+
+        const accordionsHtml = CATEGORIES.map(c => {
+          const qs = QUESTIONS.filter(q => q.cat === c.id);
+          let catRight = 0, catWrong = 0;
+          qs.forEach(q => {
+            const m = getMem(q.id);
+            catRight += m.correctCount;
+            catWrong += m.wrongCount;
+          });
+          const catTotal = catRight + catWrong;
+          const catAcc = catTotal > 0 ? Math.round((catRight / catTotal) * 100) : 0;
+          const barColor = catTotal === 0 ? 'bg-slate-300' : catAcc >= 80 ? 'bg-emerald-500' : catAcc >= 50 ? 'bg-amber-500' : 'bg-red-500';
+          const isExpanded = Boolean(expandedCategories[c.id]);
+          const filteredQs = qs.filter(q => matchesFilter(getMem(q.id)));
+
+          let expandedBody = '';
+          if (isExpanded) {
+            const listHtml = filteredQs.length === 0
+              ? '<p class="text-xs text-slate-500 text-center py-3">No questions match this filter.</p>'
+              : filteredQs.map(q => {
+                  const m = getMem(q.id);
+                  const badge = m.attempts === 0
+                    ? '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">Unseen</span>'
+                    : m.status === 'mastered'
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Strong</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Needs Review</span>';
+                  const prompt = q.q.length > 78 ? q.q.slice(0, 78) + '…' : q.q;
+                  const dots = m.history.length > 0
+                    ? m.history.map(h => '<span title="' + esc(formatRelativeTime(h.timestamp)) + '" class="w-2.5 h-2.5 rounded-full ' + (h.correct ? 'bg-emerald-500' : 'bg-red-500') + '"></span>').join('')
+                    : '<span class="text-[10px] text-slate-400">No attempts yet</span>';
+                  return (
+                    '<div class="bg-white rounded-2xl p-3 border border-slate-200/70">' +
+                      '<div class="flex items-start justify-between gap-2 mb-1.5">' +
+                        '<p class="text-xs font-semibold text-slate-800 leading-snug flex-1">' + esc(prompt) + '</p>' +
+                        badge +
+                      '</div>' +
+                      '<div class="flex items-center justify-between gap-2 mt-2">' +
+                        '<span class="text-[11px] font-medium text-slate-500">' + m.correctCount + ' right, ' + m.wrongCount + ' wrong</span>' +
+                        '<div class="flex items-center gap-1">' + dots + '</div>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('');
+
+            expandedBody =
+              '<div class="border-t border-slate-100 bg-slate-50/50 p-3.5 space-y-2.5">' +
+                '<button type="button" data-action="study-cat" data-cat="' + esc(c.id) + '" class="w-full py-2.5 rounded-2xl bg-abBlue hover:bg-abNavy text-white text-xs font-bold shadow-sm transition">' +
+                  'Practice this section' +
+                '</button>' +
+                listHtml +
+              '</div>';
+          }
+
+          return (
+            '<div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">' +
+              '<button type="button" data-action="toggle-cat" data-cat="' + esc(c.id) + '" class="w-full p-4 text-left hover:bg-slate-50/70 transition">' +
+                '<div class="flex items-center justify-between gap-2 mb-1.5">' +
+                  '<span class="text-sm font-bold text-slate-900 flex items-center gap-1.5"><span>' + c.icon + '</span><span>' + esc(c.name) + '</span></span>' +
+                  '<span class="flex items-center gap-2 shrink-0">' +
+                    '<span class="text-xs font-extrabold ' + (catTotal === 0 ? 'text-slate-400' : catAcc >= 80 ? 'text-emerald-600' : catAcc >= 50 ? 'text-amber-600' : 'text-red-600') + '">' + catAcc + '%</span>' +
+                    '<span class="text-slate-400 text-xs transition-transform ' + (isExpanded ? 'rotate-180' : '') + '">▼</span>' +
+                  '</span>' +
+                '</div>' +
+                '<div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1.5">' +
+                  '<span><span class="text-emerald-600">' + catRight + ' ✓</span> / <span class="text-red-500">' + catWrong + ' ✗</span></span>' +
+                  '<span>' + filteredQs.length + ' shown</span>' +
+                '</div>' +
+                '<div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">' +
+                  '<div class="h-full ' + barColor + ' rounded-full transition-all duration-300" style="width:' + (catTotal > 0 ? catAcc : 0) + '%"></div>' +
+                '</div>' +
+              '</button>' +
+              expandedBody +
+            '</div>'
+          );
+        }).join('');
+
+        const logItems = state.activityLog.slice(0, 30);
+        const logBody = showActivityLog
+          ? '<div class="border-t border-slate-100 p-4 space-y-2">' +
+              (logItems.length === 0
+                ? '<p class="text-xs text-slate-500 text-center py-2">No answered questions yet.</p>'
+                : logItems.map(entry => {
+                    const cat = CATEGORIES.find(c => c.id === entry.cat);
+                    return (
+                      '<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 text-xs">' +
+                        '<div class="flex items-center gap-2 min-w-0">' +
+                          '<span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ' + (entry.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700') + '">' + (entry.correct ? '✓' : '✗') + '</span>' +
+                          '<span class="font-semibold text-slate-800 truncate">' + (cat ? cat.icon + ' ' + esc(cat.name) : 'Question') + '</span>' +
+                        '</div>' +
+                        '<span class="text-[11px] text-slate-500 shrink-0">' + esc(formatRelativeTime(entry.timestamp)) + '</span>' +
+                      '</div>'
+                    );
+                  }).join('')) +
+            '</div>'
+          : '';
+
+        const mockHistoryHtml = state.mockHistory.length > 0
+          ? '<div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">' +
+              '<h3 class="text-sm font-bold text-slate-900 mb-2.5">Recent Mock Tests</h3>' +
+              '<div class="space-y-2">' +
+                state.mockHistory.slice(0, 5).map(h =>
+                  '<div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 text-xs">' +
+                    '<span class="font-semibold text-slate-700">' + esc(h.date) + '</span>' +
+                    '<span class="font-bold ' + (h.passed ? 'text-emerald-600' : 'text-red-600') + '">' + h.score + '/30 ' + (h.passed ? 'PASS' : 'FAIL') + '</span>' +
+                  '</div>'
+                ).join('') +
+              '</div>' +
+            '</div>'
+          : '';
+
+        main.innerHTML =
+          '<div class="space-y-4 animate-pop">' +
+            '<div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">' +
+              '<h2 class="text-lg font-extrabold text-slate-900 mb-3">Section Breakdown &amp; History</h2>' +
+              '<div class="grid grid-cols-3 gap-2.5 text-center">' +
+                '<div class="p-3 rounded-2xl bg-sky-50 border border-sky-100"><div class="text-2xl font-extrabold text-abBlue">' + overallAcc + '%</div><div class="text-[11px] font-semibold text-abNavy">Accuracy</div></div>' +
+                '<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-2xl font-extrabold text-slate-800">' + totalAttempts + '</div><div class="text-[11px] font-semibold text-slate-600">Answered</div></div>' +
+                '<div class="p-3 rounded-2xl bg-amber-50 border border-amber-100"><div class="text-2xl font-extrabold text-amber-600">🔥 ' + state.streakDays + '</div><div class="text-[11px] font-semibold text-amber-800">Day Streak</div></div>' +
+              '</div>' +
+              '<div class="grid grid-cols-4 gap-1.5 mt-3 text-center text-[11px]">' +
+                '<div class="py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold">' + s.masteredCount + ' Strong</div>' +
+                '<div class="py-1.5 rounded-xl bg-amber-50 text-amber-700 font-bold">' + s.dueReviewCount + ' Due</div>' +
+                '<div class="py-1.5 rounded-xl bg-red-50 text-red-700 font-bold">' + s.learningCount + ' Weak</div>' +
+                '<div class="py-1.5 rounded-xl bg-slate-100 text-slate-600 font-bold">' + s.newCount + ' New</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">' + filterHtml + '</div>' +
+            '<div class="space-y-3">' + accordionsHtml + '</div>' +
+            '<div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">' +
+              '<button type="button" data-action="toggle-log" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50/70 transition">' +
+                '<span class="text-sm font-bold text-slate-900">Recent Activity Log (' + state.activityLog.length + ')</span>' +
+                '<span class="text-slate-400 text-xs transition-transform ' + (showActivityLog ? 'rotate-180' : '') + '">▼</span>' +
+              '</button>' +
+              logBody +
+            '</div>' +
+            mockHistoryHtml +
+            '<div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 flex flex-wrap gap-2">' +
+              '<button type="button" data-action="export-json" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">Export JSON</button>' +
+              '<button type="button" data-action="import-json" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">Import JSON</button>' +
+              '<button type="button" data-action="reset-confirm" class="w-full py-2.5 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-xs font-bold text-red-700">Reset All Progress</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function exportProgress() {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'alberta-class7-progress.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Progress exported!');
+        } catch (err) {
+          showToast('Export failed on this device.');
+        }
+      }
+
+      function confirmReset() {
+        showModal(
+          'Reset All Progress?',
+          'This will erase your streak, mock test history, and spaced-repetition memory on this device.',
+          [
+            { label: 'Cancel', cls: 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700' },
+            {
+              label: 'Reset',
+              cls: 'px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white',
+              onClick: () => {
+                state = defaultState();
+                saveState();
+                render();
+                showToast('Progress reset.');
+              }
+            }
+          ]
+        );
+      }
+
+      /*************************************************************************
+       * 7. EVENT DELEGATION & BOOT (DOMContentLoaded)
+       *************************************************************************/
+      document.addEventListener('DOMContentLoaded', () => {
+        // Bottom Nav
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-nav');
+            if (target) navigate(target);
+          });
+        });
+
+        // Main Area Delegated Clicks (No inline onclick handlers)
+        const main = document.getElementById('app-main');
+        main.addEventListener('click', (e) => {
+          const target = e.target.closest('[data-action]');
+          if (!target) return;
+          const action = target.getAttribute('data-action');
+          if (action === 'go-mock') navigate('mock');
+          else if (action === 'go-progress') navigate('progress');
+          else if (action === 'start-study-10') startSmartStudy(10, null);
+          else if (action === 'start-study-12') startSmartStudy(12, null);
+          else if (action === 'start-study-15') startSmartStudy(15, null);
+          else if (action === 'study-cat') startSmartStudy(10, target.getAttribute('data-cat'));
+          else if (action === 'toggle-autostop') {
+            state.autoStop = !state.autoStop;
+            saveState();
+            renderMockIntro();
+          }
+          else if (action === 'begin-mock') beginMockTest();
+          else if (action === 'answer') {
+            const idx = parseInt(target.getAttribute('data-idx'), 10);
+            if (!isNaN(idx)) handleAnswer(idx);
+          }
+          else if (action === 'next-q') handleNextQuestion();
+          else if (action === 'set-filter') {
+            breakdownFilter = target.getAttribute('data-filter') || 'all';
+            renderProgress();
+          }
+          else if (action === 'toggle-cat') {
+            const cid = target.getAttribute('data-cat');
+            if (cid) {
+              expandedCategories[cid] = !expandedCategories[cid];
+              renderProgress();
+            }
+          }
+          else if (action === 'toggle-log') {
+            showActivityLog = !showActivityLog;
+            renderProgress();
+          }
+          else if (action === 'export-json') exportProgress();
+          else if (action === 'import-json') {
+            const inp = document.getElementById('import-file-input');
+            if (inp) inp.click();
+          }
+          else if (action === 'reset-confirm') confirmReset();
+        });
+
+        // JSON Import Listener
+        const fileInput = document.getElementById('import-file-input');
+        if (fileInput) {
+          fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                const parsed = JSON.parse(String(reader.result));
+                state = migrateState(parsed);
+                saveState();
+                render();
+                showToast('Progress imported!');
+              } catch (err) {
+                showToast('Invalid JSON backup file.');
+              }
+            };
+            reader.readAsText(file);
+            fileInput.value = '';
+          });
+        }
+
+        // Start App
+        navigate('home');
+      });
+    })();
+  </script>
+</body>
+</html>
